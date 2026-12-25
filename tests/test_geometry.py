@@ -86,6 +86,21 @@ class TestGlyphSystems(unittest.TestCase):
             self.assertIn("Kadoorie", studio_html)
             self.assertIn("Кадури", studio_html)
             self.assertIn("Phi Chancery", studio_html)
+            # Ensure inline <script> has valid JavaScript syntax (no unescaped newlines / duplicates)
+            m = re.search(r"<script>([\s\S]*?)</script>", studio_html)
+            self.assertIsNotNone(m)
+            js_code = m.group(1)
+            self.assertEqual(js_code.count("const FONT_SAMPLES"), 1)
+            import shutil, subprocess
+            if shutil.which("node"):
+                proc = subprocess.run(
+                    ["node", "-e", "new Function(require('fs').readFileSync(0,'utf8'))"],
+                    input=js_code,
+                    text=True,
+                    encoding="utf-8",
+                    capture_output=True,
+                )
+                self.assertEqual(proc.returncode, 0, f"Invalid JS in docs/index.html: {proc.stderr}")
             svgs = list((root / "svgs").rglob("*.svg"))
             self.assertEqual(len(svgs), 54)
             for svg_file in svgs:

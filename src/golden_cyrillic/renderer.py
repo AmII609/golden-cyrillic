@@ -484,6 +484,16 @@ def build_studio_html(capitals: List[dict], bilingual: List[dict]) -> str:
             "kern": {f"{a}{b}": val for (a, b), val in v["kern"].items()},
         }
     pg_json = json.dumps(pg_data, ensure_ascii=False)
+    font_samples_json = json.dumps(
+        {
+            "pushkin": "Я помню чудное мгновенье:\nпередо мной явилась ты,\nкак мимолётное виденье,\nкак гений чистой красоты.",
+            "pangram_ru": "Съешь же ещё этих мягких французских булок, да выпей чаю.\n1509 · 1522 · 2026 — φ = 1.618",
+            "pangram_en": "The quick brown fox jumps over the lazy dog.\nGolden proportions & optical harmony — № 1.618",
+            "kadoorie": "Kadoorie · Кадури · Золотое сечение φ\n«Искусство пропорций и живой каллиграфии»",
+            "alphabet": "АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ\nабвгдеёжзийклмнопрстуфхцчшщъыьэюя\nABCDEFGHIJKLMNOPQRSTUVWXYZ\nabcdefghijklmnopqrstuvwxyz · 0123456789",
+        },
+        ensure_ascii=False,
+    )
 
     # Hero default panels (styles 04, 06, 01, 02, 05, 03)
     hero_order = ["swash-display", "chancery", "broad-nib", "spencerian", "pointed-pen", "brush"]
@@ -788,67 +798,13 @@ def build_studio_html(capitals: List[dict], bilingual: List[dict]) -> str:
         document.querySelectorAll(".pg-style-btn").forEach(b => b.classList.remove("active"));
         btn.classList.add("active");
         currentStyle = btn.dataset.style;
-        // Live Phi Chancery font tester controls
-    const FONT_SAMPLES = {{
-      pushkin: "Я помню чудное мгновенье:\nпередо мной явилась ты,\nкак мимолётное виденье,\nкак гений чистой красоты.",
-      pangram_ru: "Съешь же ещё этих мягких французских булок, да выпей чаю.\n1509 · 1522 · 2026 — φ = 1.618",
-      pangram_en: "The quick brown fox jumps over the lazy dog.\nGolden proportions & optical harmony — № 1.618",
-      kadoorie: "Kadoorie · Кадури · Золотое сечение φ\n«Искусство пропорций и живой каллиграфии»",
-      alphabet: "АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ\nабвгдеёжзийклмнопрстуфхцчшщъыьэюя\nABCDEFGHIJKLMNOPQRSTUVWXYZ\nabcdefghijklmnopqrstuvwxyz · 0123456789"
-    }};
-    function setFontSample(key) {{
-      document.getElementById("ttEditor").value = FONT_SAMPLES[key] || "";
-    }}
-    const ttEditor = document.getElementById("ttEditor");
-    document.getElementById("ttSize").addEventListener("input", e => {{
-      ttEditor.style.fontSize = e.target.value + "px";
-      document.getElementById("ttSizeVal").textContent = e.target.value + "px";
-    }});
-    document.getElementById("ttLead").addEventListener("input", e => {{
-      const v = (e.target.value / 100).toFixed(2);
-      ttEditor.style.lineHeight = v;
-      document.getElementById("ttLeadVal").textContent = v;
-    }});
-    document.getElementById("ttTrack").addEventListener("input", e => {{
-      const v = (e.target.value / 1000).toFixed(2) + "em";
-      ttEditor.style.letterSpacing = v;
-      document.getElementById("ttTrackVal").textContent = v;
-    }});
-
-    renderPlayground();
+        renderPlayground();
       }});
     }});
 
     function setPreset(w) {{
       document.getElementById("pgInput").value = w;
-      // Live Phi Chancery font tester controls
-    const FONT_SAMPLES = {{
-      pushkin: "Я помню чудное мгновенье:\nпередо мной явилась ты,\nкак мимолётное виденье,\nкак гений чистой красоты.",
-      pangram_ru: "Съешь же ещё этих мягких французских булок, да выпей чаю.\n1509 · 1522 · 2026 — φ = 1.618",
-      pangram_en: "The quick brown fox jumps over the lazy dog.\nGolden proportions & optical harmony — № 1.618",
-      kadoorie: "Kadoorie · Кадури · Золотое сечение φ\n«Искусство пропорций и живой каллиграфии»",
-      alphabet: "АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ\nабвгдеёжзийклмнопрстуфхцчшщъыьэюя\nABCDEFGHIJKLMNOPQRSTUVWXYZ\nabcdefghijklmnopqrstuvwxyz · 0123456789"
-    }};
-    function setFontSample(key) {{
-      document.getElementById("ttEditor").value = FONT_SAMPLES[key] || "";
-    }}
-    const ttEditor = document.getElementById("ttEditor");
-    document.getElementById("ttSize").addEventListener("input", e => {{
-      ttEditor.style.fontSize = e.target.value + "px";
-      document.getElementById("ttSizeVal").textContent = e.target.value + "px";
-    }});
-    document.getElementById("ttLead").addEventListener("input", e => {{
-      const v = (e.target.value / 100).toFixed(2);
-      ttEditor.style.lineHeight = v;
-      document.getElementById("ttLeadVal").textContent = v;
-    }});
-    document.getElementById("ttTrack").addEventListener("input", e => {{
-      const v = (e.target.value / 1000).toFixed(2) + "em";
-      ttEditor.style.letterSpacing = v;
-      document.getElementById("ttTrackVal").textContent = v;
-    }});
-
-    renderPlayground();
+      renderPlayground();
     }}
 
     // Clean standalone SVG downloader resolving current CSS theme colors
@@ -887,13 +843,7 @@ def build_studio_html(capitals: List[dict], bilingual: List[dict]) -> str:
     }}
 
     // Live Phi Chancery font tester controls
-    const FONT_SAMPLES = {{
-      pushkin: "Я помню чудное мгновенье:\nпередо мной явилась ты,\nкак мимолётное виденье,\nкак гений чистой красоты.",
-      pangram_ru: "Съешь же ещё этих мягких французских булок, да выпей чаю.\n1509 · 1522 · 2026 — φ = 1.618",
-      pangram_en: "The quick brown fox jumps over the lazy dog.\nGolden proportions & optical harmony — № 1.618",
-      kadoorie: "Kadoorie · Кадури · Золотое сечение φ\n«Искусство пропорций и живой каллиграфии»",
-      alphabet: "АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ\nабвгдеёжзийклмнопрстуфхцчшщъыьэюя\nABCDEFGHIJKLMNOPQRSTUVWXYZ\nabcdefghijklmnopqrstuvwxyz · 0123456789"
-    }};
+    const FONT_SAMPLES = {font_samples_json};
     function setFontSample(key) {{
       document.getElementById("ttEditor").value = FONT_SAMPLES[key] || "";
     }}
