@@ -1,4 +1,4 @@
-"""Verification tests for Golden Ratio identities, stroke engines, and SVG export."""
+"""Verification tests for Golden Ratio identities, SVGs, and compiled Phi Chancery fonts."""
 
 from __future__ import annotations
 
@@ -9,6 +9,9 @@ import unittest
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
+from fontTools.ttLib import TTFont
+
+from golden_cyrillic.font_compiler import compile_phi_chancery
 from golden_cyrillic.math_phi import (
     ANGLE_BROAD_DEG,
     ANGLE_CHANCERY_DEG,
@@ -23,6 +26,7 @@ from golden_cyrillic.math_phi import (
     X_CHANCERY,
     X_HEIGHT,
 )
+from golden_cyrillic.phi_chancery_glyphs import build_phi_chancery_glyphs, build_phi_chancery_kerning
 from golden_cyrillic.renderer import export_all
 from golden_cyrillic.styles_bilingual import build_all_bilingual
 from golden_cyrillic.styles_capitals import build_all_capitals
@@ -81,12 +85,45 @@ class TestGlyphSystems(unittest.TestCase):
             studio_html = res["studio_path"].read_text(encoding="utf-8")
             self.assertIn("Kadoorie", studio_html)
             self.assertIn("Кадури", studio_html)
-            # Validate every generated SVG parses cleanly as XML
+            self.assertIn("Phi Chancery", studio_html)
             svgs = list((root / "svgs").rglob("*.svg"))
             self.assertEqual(len(svgs), 54)
             for svg_file in svgs:
                 tree = ET.parse(svg_file)
                 self.assertTrue(tree.getroot().tag.endswith("svg"))
+
+
+class TestPhiChanceryFont(unittest.TestCase):
+    def test_full_bilingual_charset_coverage(self) -> None:
+        glyphs = build_phi_chancery_glyphs()
+        cyr_upper = "АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ"
+        cyr_lower = "абвгдеёжзийклмнопрстуфхцчшщъыьэюя"
+        lat_upper = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+        lat_lower = "abcdefghijklmnopqrstuvwxyz"
+        digits = "0123456789"
+        for ch in cyr_upper + cyr_lower + lat_upper + lat_lower + digits + ".,:;!?—«»()φ№":
+            self.assertIn(ch, glyphs, f"Missing glyph: {ch!r}")
+        self.assertGreater(len(build_phi_chancery_kerning()), 80)
+
+    def test_compile_otf_ttf_woff2_binaries(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            res = compile_phi_chancery(Path(tmp))
+            self.assertGreaterEqual(res["glyph_count"], 148)
+            for key in ("otf", "ttf", "woff2"):
+                self.assertTrue(res[key].is_file())
+                self.assertGreater(res[key].stat().st_size, 10_000)
+
+            ttf = TTFont(res["ttf"])
+            cmap = ttf.getBestCmap()
+            for ch in ("А", "Я", "Ё", "а", "д", "я", "ё", "K", "a", "d", "0", "9", "φ"):
+                self.assertIn(ord(ch), cmap)
+            self.assertIn("kern", ttf)
+            self.assertGreater(len(ttf["kern"].kernTables[0].kernTable), 80)
+            ttf.close()
+
+            otf = TTFont(res["otf"])
+            self.assertIn("CFF ", otf)
+            otf.close()
 
 
 if __name__ == "__main__":

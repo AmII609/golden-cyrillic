@@ -112,3 +112,15 @@ A core takeaway of this study is that **pure geometry alone does not produce goo
 2. **Lowercase Lightening ($\varphi^{-0.25} \approx 0.887$):** Using identical stem widths for capitals and lowercase makes lowercase text appear congested and heavy.
 3. **Counter Balance & Kerning:** Cyrillic letters such as **Д**, **Я**, **д**, **у**, **и** carry asymmetric visual mass that must be balanced optically with per-pair kerning rather than uniform bounding boxes.
 4. **Script-Specific Anatomy:** Rather than forcing Latin geometry onto Cyrillic, broad-nib styles pair double-story Latin `a` with single-story Chancery `а` and architectural upright `д`, while cursive pointed-pen styles honor the handwritten Russian loop forms of `д` and `у`.
+
+---
+
+## 8. OpenType Compilation Pipeline (`Phi Chancery Regular`, 1000 UPM)
+
+To turn parametric stroke geometry into an installable desktop and web font (`fonts/PhiChancery-Regular.{otf,ttf,woff2}`, 149 glyphs), `src/golden_cyrillic/font_compiler.py` executes a four-stage computational pipeline:
+
+1. **Native Y-Up Minkowski Extraction:** Every glyph stroke is sampled in 1000 UPM coordinates (`CAP = 700`, `x-height = 340`, `descender = −210`) with Noordzij subtle expansion (`quill_scale`), Horizontal-Vertical thinning (`HV_COMP = 0.88`), and acute-junction thinning (`14–22%`).
+2. **Exact 2D Boolean Contour Union:** Overlapping calligraphic strokes are merged via `skia-pathops` (`pathops.simplify`), eliminating internal overlap intersections and enforcing strict PostScript (CCW outer / CW inner) and TrueType (CW outer / CCW inner) winding rules.
+3. **Curvature-Preserving Cubic & Quadratic Fitting:** Corners exceeding a `34°` turning threshold are preserved as crisp chiseled vertices; smooth arcs are simplified via Ramer–Douglas–Peucker and fitted with smooth Catmull–Rom cubic Bézier handles (for CFF `.otf`), then converted to quadratic TrueType splines via `Cu2Qu` (`max_err = 1.0` unit) for `.ttf` and Brotli-compressed `.woff2`.
+4. **Metric & Kerning Synthesis:** Bounding-box left sidebearings, `OS/2` typographic metrics, and 110+ bilingual Cyrillic/Latin kerning pairs are written into standard OpenType tables (`head`, `hhea`, `OS/2`, `name`, `cmap`, `hmtx`, `post`, `kern`).
+
