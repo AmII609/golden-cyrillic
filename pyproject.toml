@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "golden-cyrillic"
+version = "1.0.0"
+description = "Golden Ratio (φ) Parametric Calligraphy — Cyrillic & Latin Type Lab"
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.24",
+]
+
+[project.scripts]
+golden-cyrillic = "golden_cyrillic.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
