@@ -273,3 +273,182 @@ def brush_taper(
         return t_end + (t_peak * 0.92 - t_end) * (max(0.0, s) ** ease_out)
 
     return fn
+
+
+# ---------------------------------------------------------------------------
+# Scientific Optical Compensations & Native Y-Up Font Contour Engine (1000 UPM)
+# ---------------------------------------------------------------------------
+HV_COMP: float = 0.88  # Horizontal-Vertical Illusion thinning (~12% lighter crossbars)
+
+
+def quill_scale(
+    base: float = 1.0,
+    bloom: float = 0.07,
+    taper_in: float = 0.0,
+    taper_out: float = 0.0,
+) -> Callable[[float], float]:
+    """
+    Noordzij hybrid Translation + subtle Expansion modulation:
+      - `bloom`: gentle elastic quill swell near the stroke's optical midpoint.
+      - `taper_in` / `taper_out`: optical junction thinning (ink-trap compensation)
+        at acute vertices so diagonal joins never form muddy dark knots.
+    """
+    def fn(u: float) -> float:
+        val = base * (1.0 + bloom * math.sin(u * math.pi))
+        if taper_in > 0.0 and u < 0.22:
+            s = u / 0.22
+            val *= (1.0 - taper_in) + taper_in * math.sin(s * math.pi / 2.0)
+        if taper_out > 0.0 and u > 0.78:
+            s = (1.0 - u) / 0.22
+            val *= (1.0 - taper_out) + taper_out * math.sin(s * math.pi / 2.0)
+        return val
+
+    return fn
+
+
+def _slant_yup(segs: List[Cubic], slant_deg: float) -> List[Cubic]:
+    """Apply italic shear in native y-up font coordinates (y=0 is baseline)."""
+    if abs(slant_deg) < 1e-6:
+        return segs
+    k = math.tan(math.radians(slant_deg))
+    return [tuple((p[0] + p[1] * k, p[1]) for p in seg) for seg in segs]  # type: ignore
+
+
+def broad_nib_contours_yup(
+    segments: List[Cubic],
+    nib_width: float,
+    nib_thickness: float,
+    angle_deg: float,
+    slant_deg: float = 0.0,
+    scale_fn: Callable[[float], float] | None = None,
+    n_per_seg: int = 44,
+) -> List[np.ndarray]:
+    """
+    Analytical Minkowski broad-nib envelope in native y-up font coordinates.
+    Returns a list of closed polygon rings (1 ring for open stroke, 2 rings
+    [outer, reversed inner] for a closed loop).
+    """
+    slanted = _slant_yup(segments, slant_deg)
+    pts, tans = sample_path(slanted, n_per_seg=n_per_seg)
+    u = arc_param(pts)
+    normals = np.column_stack([-tans[:, 1], tans[:, 0]])
+
+    # In y-up math coordinates, CCW nib angle `angle_deg` is directly (cos a, sin a)
+    rad = math.radians(angle_deg)
+    ca, sa = math.cos(rad), math.sin(rad)
+    rot = np.array([[ca, -sa], [sa, ca]])
+
+    a_base = nib_width / 2.0
+    b_base = nib_thickness / 2.0
+    scales = (
+        np.array([scale_fn(float(t)) for t in u])
+        if scale_fn is not None
+        else np.ones(len(pts))
+    )
+
+    cov = rot @ np.diag([a_base ** 2, b_base ** 2]) @ rot.T
+    mn = normals @ cov.T
+    denom = np.sqrt(np.maximum(np.sum(normals * mn, axis=1, keepdims=True), 1e-12))
+    offsets = (mn / denom) * scales[:, None]
+
+    left = pts + offsets
+    right = pts - offsets
+
+    if np.linalg.norm(pts[0] - pts[-1]) < 2.0:
+        return [left, right[::-1]]
+
+    def nib_cap(center: np.ndarray, scale: float, side_from: np.ndarray, side_to: np.ndarray) -> List[np.ndarray]:
+        a = a_base * scale
+        b = b_base * scale
+        v_from = rot.T @ (side_from - center)
+        v_to = rot.T @ (side_to - center)
+        th0 = math.atan2(v_from[1] / max(b, 1e-6), v_from[0] / max(a, 1e-6))
+        th1 = math.atan2(v_to[1] / max(b, 1e-6), v_to[0] / max(a, 1e-6))
+        diff = (th1 - th0) % (2.0 * math.pi)
+        if diff > math.pi:
+            diff -= 2.0 * math.pi
+        ths = np.linspace(th0, th0 + diff, 8)[1:-1]
+        return [center + rot @ np.array([a * math.cos(th), b * math.sin(th)]) for th in ths]
+
+    end_cap = nib_cap(pts[-1], float(scales[-1]), left[-1], right[-1])
+    start_cap = nib_cap(pts[0], float(scales[0]), right[0], left[0])
+    parts = [left]
+    if end_cap:
+        parts.append(np.array(end_cap))
+    parts.append(right[::-1])
+    if start_cap:
+        parts.append(np.array(start_cap))
+    return [np.vstack(parts)]
+
+
+def broad_nib_oval_yup(
+    cx: float,
+    cy: float,
+    rx: float,
+    ry: float,
+    nib_width: float,
+    nib_thickness: float,
+    angle_deg: float,
+    slant_deg: float = 0.0,
+    stress_deg: float = -3.0,
+    n_pts: int = 120,
+) -> List[np.ndarray]:
+    """Closed broad-nib oval returning [outer_ring, inner_ring] in y-up font coordinates."""
+    th = np.linspace(0.0, 2.0 * math.pi, n_pts, endpoint=False)
+    sr = math.radians(stress_deg)
+    cs, ss = math.cos(sr), math.sin(sr)
+    lx = rx * np.cos(th)
+    ly = ry * np.sin(th)
+    px = cx + lx * cs - ly * ss
+    py = cy + lx * ss + ly * cs
+
+    # Apply y-up italic shear to curve points & analytical tangents
+    k = math.tan(math.radians(slant_deg))
+    pts = np.column_stack([px + py * k, py])
+
+    dlx = -rx * np.sin(th)
+    dly = ry * np.cos(th)
+    tx = dlx * cs - dly * ss
+    ty = dlx * ss + dly * cs
+    tx = tx + ty * k
+    tn = np.sqrt(tx ** 2 + ty ** 2)
+    normals = np.column_stack([-ty / tn, tx / tn])
+
+    rad = math.radians(angle_deg)
+    ca, sa = math.cos(rad), math.sin(rad)
+    rot = np.array([[ca, -sa], [sa, ca]])
+    a = nib_width / 2.0
+    b = nib_thickness / 2.0
+    cov = rot @ np.diag([a ** 2, b ** 2]) @ rot.T
+    mn = normals @ cov.T
+    denom = np.sqrt(np.maximum(np.sum(normals * mn, axis=1, keepdims=True), 1e-12))
+    offsets = mn / denom
+
+    return [pts + offsets, (pts - offsets)[::-1]]
+
+
+def diamond_dot_yup(
+    cx: float,
+    cy: float,
+    nib_width: float,
+    nib_thickness: float,
+    angle_deg: float,
+    slant_deg: float = 0.0,
+    scale: float = 0.92,
+) -> List[np.ndarray]:
+    """Solid calligraphic broad-nib diamond lozenge (zero self-intersection at any scale)."""
+    a = max(14.0, nib_width * 0.44 * scale)
+    b = max(11.0, nib_width * 0.30 * scale)
+    rad = math.radians(angle_deg)
+    ca, sa = math.cos(rad), math.sin(rad)
+    k = math.tan(math.radians(slant_deg))
+    # Superellipse exponent 1.55 gives a crisp chiseled diamond with warm ink-rounded tips
+    th = np.linspace(0.0, 2.0 * math.pi, 36, endpoint=False)
+    ct, st = np.cos(th), np.sin(th)
+    lx = a * np.sign(ct) * (np.abs(ct) ** 1.35)
+    ly = b * np.sign(st) * (np.abs(st) ** 1.35)
+    rx = cx + lx * ca - ly * sa
+    ry = cy + lx * sa + ly * ca
+    pts = np.column_stack([rx + ry * k, ry])
+    return [pts]
+

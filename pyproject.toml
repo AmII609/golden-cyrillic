@@ -4,13 +4,16 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "golden-cyrillic"
-version = "1.0.0"
-description = "Golden Ratio (φ) Parametric Calligraphy — Cyrillic & Latin Type Lab"
+version = "2.0.0"
+description = "Golden Ratio (φ) Parametric Calligraphy & Installable Phi Chancery Cyrillic + Latin Typeface"
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.10"
 dependencies = [
     "numpy>=1.24",
+    "fonttools>=4.50",
+    "skia-pathops>=0.8",
+    "brotli>=1.1",
 ]
 
 [project.scripts]

@@ -249,6 +249,15 @@ def compose_bilingual_svg(
 # Unified Interactive GitHub Pages Type Studio (`docs/index.html`)
 # ---------------------------------------------------------------------------
 SHARED_CSS = """
+    @font-face {
+      font-family: "Phi Chancery";
+      src: url("fonts/PhiChancery-Regular.woff2") format("woff2"),
+           url("fonts/PhiChancery-Regular.ttf") format("truetype");
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
     :root {
       --bg: #F6F1E7; --surface: #EFE8D9; --card: #FAF7F0;
       --ink: #1B1815; --muted: #64594B; --border: #DDD2BE;
@@ -350,6 +359,36 @@ SHARED_CSS = """
     .math-card .k { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
     .math-card .v { font-family: ui-monospace, Consolas, monospace; font-size: 16px; margin: 3px 0; color: var(--ink); }
     .math-card .d { font-size: 12.5px; color: var(--muted); }
+
+    /* Real Font Live Type Tester */
+    .type-tester {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 24px 26px;
+    }
+    .tt-controls {
+      display: flex; gap: 14px; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      margin-bottom: 14px; padding-bottom: 14px; border-bottom: 1px solid var(--border);
+    }
+    .tt-sliders { display: flex; gap: 18px; flex-wrap: wrap; align-items: center; }
+    .tt-slider { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); font-family: ui-monospace, Consolas, monospace; }
+    .tt-slider input[type="range"] { width: 110px; accent-color: var(--accent); }
+    .tt-downloads { display: flex; gap: 8px; flex-wrap: wrap; }
+    .tt-dl {
+      background: var(--ink); color: var(--bg); border-color: var(--ink); font-weight: 500;
+    }
+    .tt-dl:hover { opacity: 0.88; color: var(--bg); }
+    .tt-editor {
+      width: 100%; min-height: 170px; resize: vertical;
+      background: var(--card); color: var(--ink); border: 1px solid var(--border);
+      border-radius: 14px; padding: 22px 24px; outline: none;
+      font-family: "Phi Chancery", Georgia, serif;
+      font-size: 52px; line-height: 1.35; letter-spacing: 0.01em;
+    }
+    .tt-editor:focus { border-color: var(--grid); }
+    .tt-meta {
+      margin: 10px 0 0; font-size: 12px; color: var(--muted);
+      font-family: ui-monospace, Consolas, monospace;
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+    }
 
     /* Interactive Playground */
     .playground {
@@ -555,10 +594,11 @@ def build_studio_html(capitals: List[dict], bilingual: List[dict]) -> str:
     <div class="wrap topbar-inner">
       <div class="brand"><span class="phi-mark">φ</span><span>Golden Calligraphy</span></div>
       <div class="nav-links">
+        <a href="#font-live">Шрифт Phi Chancery</a>
         <a href="#math">Математика φ</a>
-        <a href="#playground">Песочница</a>
-        <a href="#bilingual">Билингва 01–06</a>
-        <a href="#capitals">Кириллица А·О·Д·Я</a>
+        <a href="#playground">SVG-песочница</a>
+        <a href="#bilingual">6 стилей</a>
+        <a href="#capitals">А·О·Д·Я</a>
       </div>
       <div class="controls">
         <button id="gridBtn" class="active" onclick="this.classList.toggle('active'); document.body.classList.toggle('hide-grid');">Сетка φ</button>
@@ -581,6 +621,41 @@ def build_studio_html(capitals: List[dict], bilingual: List[dict]) -> str:
       <div class="hero-stage">
         <div class="hero-tabs">{hero_tabs_html}</div>
         {hero_panels_html}
+      </div>
+    </section>
+
+    <section class="section" id="font-live">
+      <div class="section-head">
+        <div class="section-eyebrow">Installable OpenType Release · 149 Glyphs · Cyrillic + Latin</div>
+        <h2 class="sec-title">Живой тест шрифта Phi Chancery (OTF / TTF / WOFF2)</h2>
+        <p class="sec-lead">Настоящий скомпилированный шрифт (полная кириллица <b>А–Я, а–я, Ёё</b>, латиница <b>A–Z, a–z</b>, цифры, пунктуация и кернинг) с булевым объединением контуров и оптической компенсацией. Печатай любой текст прямо здесь или скачивай шрифт.</p>
+      </div>
+      <div class="type-tester">
+        <div class="tt-controls">
+          <div class="tt-sliders">
+            <label class="tt-slider">Кегль <input id="ttSize" type="range" min="18" max="112" value="50"/> <span id="ttSizeVal">50px</span></label>
+            <label class="tt-slider">Интерлиньяж <input id="ttLead" type="range" min="110" max="180" value="136"/> <span id="ttLeadVal">1.36</span></label>
+            <label class="tt-slider">Трекинг <input id="ttTrack" type="range" min="-30" max="120" value="10"/> <span id="ttTrackVal">0.01em</span></label>
+          </div>
+          <div class="tt-downloads">
+            <a class="btn tt-dl" href="fonts/PhiChancery-Regular.otf" download>↓ Скачать .OTF</a>
+            <a class="btn" href="fonts/PhiChancery-Regular.ttf" download>↓ .TTF</a>
+            <a class="btn" href="fonts/PhiChancery-Regular.woff2" download>↓ .WOFF2</a>
+          </div>
+        </div>
+        <div class="pg-presets">
+          <button class="pg-chip" onclick="setFontSample('pushkin')">Пушкин</button>
+          <button class="pg-chip" onclick="setFontSample('pangram_ru')">Русская панграмма</button>
+          <button class="pg-chip" onclick="setFontSample('pangram_en')">English Pangram</button>
+          <button class="pg-chip" onclick="setFontSample('kadoorie')">Kadoorie · Кадури</button>
+          <button class="pg-chip" onclick="setFontSample('alphabet')">Полный алфавит</button>
+        </div>
+        <textarea id="ttEditor" class="tt-editor" spellcheck="false">Kadoorie · Кадури · Золотое сечение φ
+Я помню чудное мгновенье: передо мной явилась ты, как мимолётное виденье, как гений чистой красоты.</textarea>
+        <div class="tt-meta">
+          <span>PhiChancery-Regular · 1000 UPM · nib atan(1/√φ)=38.2° · slant 8.3° · contrast φ³·¹ (4.44:1)</span>
+          <span>Beier / Noordzij / Knuth / Blokland optical compensations</span>
+        </div>
       </div>
     </section>
 
@@ -713,13 +788,67 @@ def build_studio_html(capitals: List[dict], bilingual: List[dict]) -> str:
         document.querySelectorAll(".pg-style-btn").forEach(b => b.classList.remove("active"));
         btn.classList.add("active");
         currentStyle = btn.dataset.style;
-        renderPlayground();
+        // Live Phi Chancery font tester controls
+    const FONT_SAMPLES = {{
+      pushkin: "Я помню чудное мгновенье:\nпередо мной явилась ты,\nкак мимолётное виденье,\nкак гений чистой красоты.",
+      pangram_ru: "Съешь же ещё этих мягких французских булок, да выпей чаю.\n1509 · 1522 · 2026 — φ = 1.618",
+      pangram_en: "The quick brown fox jumps over the lazy dog.\nGolden proportions & optical harmony — № 1.618",
+      kadoorie: "Kadoorie · Кадури · Золотое сечение φ\n«Искусство пропорций и живой каллиграфии»",
+      alphabet: "АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ\nабвгдеёжзийклмнопрстуфхцчшщъыьэюя\nABCDEFGHIJKLMNOPQRSTUVWXYZ\nabcdefghijklmnopqrstuvwxyz · 0123456789"
+    }};
+    function setFontSample(key) {{
+      document.getElementById("ttEditor").value = FONT_SAMPLES[key] || "";
+    }}
+    const ttEditor = document.getElementById("ttEditor");
+    document.getElementById("ttSize").addEventListener("input", e => {{
+      ttEditor.style.fontSize = e.target.value + "px";
+      document.getElementById("ttSizeVal").textContent = e.target.value + "px";
+    }});
+    document.getElementById("ttLead").addEventListener("input", e => {{
+      const v = (e.target.value / 100).toFixed(2);
+      ttEditor.style.lineHeight = v;
+      document.getElementById("ttLeadVal").textContent = v;
+    }});
+    document.getElementById("ttTrack").addEventListener("input", e => {{
+      const v = (e.target.value / 1000).toFixed(2) + "em";
+      ttEditor.style.letterSpacing = v;
+      document.getElementById("ttTrackVal").textContent = v;
+    }});
+
+    renderPlayground();
       }});
     }});
 
     function setPreset(w) {{
       document.getElementById("pgInput").value = w;
-      renderPlayground();
+      // Live Phi Chancery font tester controls
+    const FONT_SAMPLES = {{
+      pushkin: "Я помню чудное мгновенье:\nпередо мной явилась ты,\nкак мимолётное виденье,\nкак гений чистой красоты.",
+      pangram_ru: "Съешь же ещё этих мягких французских булок, да выпей чаю.\n1509 · 1522 · 2026 — φ = 1.618",
+      pangram_en: "The quick brown fox jumps over the lazy dog.\nGolden proportions & optical harmony — № 1.618",
+      kadoorie: "Kadoorie · Кадури · Золотое сечение φ\n«Искусство пропорций и живой каллиграфии»",
+      alphabet: "АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ\nабвгдеёжзийклмнопрстуфхцчшщъыьэюя\nABCDEFGHIJKLMNOPQRSTUVWXYZ\nabcdefghijklmnopqrstuvwxyz · 0123456789"
+    }};
+    function setFontSample(key) {{
+      document.getElementById("ttEditor").value = FONT_SAMPLES[key] || "";
+    }}
+    const ttEditor = document.getElementById("ttEditor");
+    document.getElementById("ttSize").addEventListener("input", e => {{
+      ttEditor.style.fontSize = e.target.value + "px";
+      document.getElementById("ttSizeVal").textContent = e.target.value + "px";
+    }});
+    document.getElementById("ttLead").addEventListener("input", e => {{
+      const v = (e.target.value / 100).toFixed(2);
+      ttEditor.style.lineHeight = v;
+      document.getElementById("ttLeadVal").textContent = v;
+    }});
+    document.getElementById("ttTrack").addEventListener("input", e => {{
+      const v = (e.target.value / 1000).toFixed(2) + "em";
+      ttEditor.style.letterSpacing = v;
+      document.getElementById("ttTrackVal").textContent = v;
+    }});
+
+    renderPlayground();
     }}
 
     // Clean standalone SVG downloader resolving current CSS theme colors
@@ -756,6 +885,33 @@ def build_studio_html(capitals: List[dict], bilingual: List[dict]) -> str:
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     }}
+
+    // Live Phi Chancery font tester controls
+    const FONT_SAMPLES = {{
+      pushkin: "Я помню чудное мгновенье:\nпередо мной явилась ты,\nкак мимолётное виденье,\nкак гений чистой красоты.",
+      pangram_ru: "Съешь же ещё этих мягких французских булок, да выпей чаю.\n1509 · 1522 · 2026 — φ = 1.618",
+      pangram_en: "The quick brown fox jumps over the lazy dog.\nGolden proportions & optical harmony — № 1.618",
+      kadoorie: "Kadoorie · Кадури · Золотое сечение φ\n«Искусство пропорций и живой каллиграфии»",
+      alphabet: "АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ\nабвгдеёжзийклмнопрстуфхцчшщъыьэюя\nABCDEFGHIJKLMNOPQRSTUVWXYZ\nabcdefghijklmnopqrstuvwxyz · 0123456789"
+    }};
+    function setFontSample(key) {{
+      document.getElementById("ttEditor").value = FONT_SAMPLES[key] || "";
+    }}
+    const ttEditor = document.getElementById("ttEditor");
+    document.getElementById("ttSize").addEventListener("input", e => {{
+      ttEditor.style.fontSize = e.target.value + "px";
+      document.getElementById("ttSizeVal").textContent = e.target.value + "px";
+    }});
+    document.getElementById("ttLead").addEventListener("input", e => {{
+      const v = (e.target.value / 100).toFixed(2);
+      ttEditor.style.lineHeight = v;
+      document.getElementById("ttLeadVal").textContent = v;
+    }});
+    document.getElementById("ttTrack").addEventListener("input", e => {{
+      const v = (e.target.value / 1000).toFixed(2) + "em";
+      ttEditor.style.letterSpacing = v;
+      document.getElementById("ttTrackVal").textContent = v;
+    }});
 
     renderPlayground();
   </script>
